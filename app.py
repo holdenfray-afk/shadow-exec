@@ -101,15 +101,28 @@ with tab1:
                 msgs += [{"role": m["role"], "content": m["content"]}
                          for m in st.session_state.msgs[-16:]]
                 try:
-                    r = st.session_state.client.chat.completions.create(
-                        model="openai/gpt-oss-120b",
-                        messages=msgs,
-                        max_tokens=4096,
-                        temperature=0.7
-                    ).choices[0].message.content
-                except Exception as e:
-                    r = f"❌ Error: {e}"
-                st.markdown(r)
+                                    models_to_try = [
+                    "llama-3.3-70b",
+                    "llama3-70b-8192",
+                    "mixtral-8x7b-32768",
+                    "gemma2-9b-it",
+                    "llama-3.1-8b-instant"
+                ]
+                r = ""
+                for model_name in models_to_try:
+                    try:
+                        r = st.session_state.client.chat.completions.create(
+                            model=model_name,
+                            messages=msgs,
+                            max_tokens=4096,
+                            temperature=0.7
+                        ).choices[0].message.content
+                        st.sidebar.success(f"✅ Model: {model_name}")
+                        break
+                    except:
+                        continue
+                if not r:
+                    r = "❌ No models available. Check console.groq.com/docs/models"
 
         st.session_state.msgs.append({"role": "assistant", "content": r})
 
