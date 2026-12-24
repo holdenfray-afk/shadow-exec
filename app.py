@@ -1,5 +1,7 @@
 import streamlit as st
-import sys, os
+import sys
+import os
+import requests
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from groq import Groq
@@ -9,6 +11,37 @@ from core.target_dna import score_target, generate_radar_chart, DNA_DIMENSIONS
 
 st.set_page_config(page_title="🕶️ THE SHADOW", page_icon="🕶️", layout="wide")
 
+
+def fetch_available_models(api_key):
+    """Automatically discover all models available on this Groq account."""
+    try:
+        resp = requests.get(
+            "https://api.groq.com/openai/v1/models",
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=10
+        )
+        if resp.status_code == 200:
+            models = resp.json().get("data", [])
+            ids = [m["id"] for m in models]
+            best = []
+            priority_keywords = [
+                "llama-3.3", "llama-3.1", "llama3",
+                "mixtral", "gemma", "deepseek",
+                "qwen", "llama-4"
+            ]
+            for kw in priority_keywords:
+                for mid in ids:
+                    if kw in mid and mid not in best:
+                        best.append(mid)
+            for mid in ids:
+                if mid not in best:
+                    best.append(mid)
+            return best
+    except Exception:
+        pass
+    return []
+
+
 # ── INIT ──
 if "mem" not in st.session_state:
     st.session_state.mem = ShadowMemory()
@@ -16,6 +49,8 @@ if "msgs" not in st.session_state:
     st.session_state.msgs = []
 if "client" not in st.session_state:
     st.session_state.client = None
+if "available_models" not in st.session_state:
+    st.session_state.available_models = []
 
 # ── SIDEBAR ──
 with st.sidebar:
@@ -28,9 +63,18 @@ with st.sidebar:
     if key:
         try:
             st.session_state.client = Groq(api_key=key)
-            st.success("✅ Online")
+            st.success("✅ Connected")
         except Exception as e:
             st.error(str(e))
+
+        if not st.session_state.available_models:
+            with st.spinner("🔍 Discovering available models..."):
+                models = fetch_available_models(key)
+                st.session_state.available_models = models
+                if models:
+                    st.success(f"✅ Found {len(models)} models")
+                else:
+                    st.warning("⚠️ Could not fetch models")
 
     st.divider()
 
@@ -98,15 +142,8 @@ with tab1:
                 msgs += [{"role": m["role"], "content": m["content"]}
                          for m in st.session_state.msgs[-16:]]
 
-                models_to_try = [
-                    "llama-3.3-70b",
-                    "llama3-70b-8192",
-                    "mixtral-8x7b-32768",
-                    "gemma2-9b-it",
-                    "llama-3.1-8b-instant"
-                ]
                 r = ""
-                for model_name in models_to_try:
+                for model_name in st.session_state.available_models:
                     try:
                         r = st.session_state.client.chat.completions.create(
                             model=model_name,
@@ -114,13 +151,13 @@ with tab1:
                             max_tokens=4096,
                             temperature=0.7
                         ).choices[0].message.content
-                        st.sidebar.success(f"✅ Using: {model_name}")
+                        st.sidebar.success(f"✅ Model: {model_name}")
                         break
                     except Exception:
                         continue
 
                 if not r:
-                    r = "❌ No models available. Check console.groq.com/docs/models"
+                    r = "❌ No models worked. Check console.groq.com"
 
                 st.markdown(r)
 
@@ -239,10 +276,10 @@ with tab5:
         st.download_button(
             label="⬇️ Download fake_login.html",
             data=html,
-            file_name=f"{bank.lower().replace(' ','_')}_login.html",
+            file_name=f"{bank.lower().replace(' ', '_')}_login.html",
             mime="text/html"
         )
-        st.success("✅ Page generated! Download and host anywhere (Netlify, Vercel, GitHub Pages — all free).")
+        st.success("✅ Page generated! Host on Netlify, Vercel, or GitHub Pages (free).")
 
     st.divider()
     st.subheader("📡 Credential Harvester Server")
