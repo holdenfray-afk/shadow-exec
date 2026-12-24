@@ -34,7 +34,6 @@ with st.sidebar:
 
     st.divider()
 
-    # Stats
     mem = st.session_state.mem
     analytics = mem.get_analytics()
     c1, c2 = st.columns(2)
@@ -43,7 +42,6 @@ with st.sidebar:
 
     st.divider()
 
-    # Target DNA Quick Score
     st.subheader("🧬 Quick Target DNA")
     tid = st.text_input("Target ID:", placeholder="fan_01")
 
@@ -68,8 +66,7 @@ st.markdown("""<div style="text-align:center;padding:1.5rem;
 background:linear-gradient(135deg,#0f0f23,#1a1a2e);border-radius:12px;
 margin-bottom:1rem;border:1px solid #e94560">
 <h1 style="margin:0;color:#e94560;font-size:2.2rem">🕶️ THE SHADOW</h1>
-<p style="margin:.4rem 0 0;color:#888">Ruthless American Financial Playground
-| Scams | Defense | Wealth | Execution</p></div>""", unsafe_allow_html=True)
+<p style="margin:.4rem 0 0;color:#888">Ruthless American Financial Playground</p></div>""", unsafe_allow_html=True)
 
 # ── TABS ──
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -100,8 +97,8 @@ with tab1:
                 msgs = [{"role": "system", "content": sys_msg}]
                 msgs += [{"role": m["role"], "content": m["content"]}
                          for m in st.session_state.msgs[-16:]]
-                try:
-                                    models_to_try = [
+
+                models_to_try = [
                     "llama-3.3-70b",
                     "llama3-70b-8192",
                     "mixtral-8x7b-32768",
@@ -117,12 +114,15 @@ with tab1:
                             max_tokens=4096,
                             temperature=0.7
                         ).choices[0].message.content
-                        st.sidebar.success(f"✅ Model: {model_name}")
+                        st.sidebar.success(f"✅ Using: {model_name}")
                         break
-                    except:
+                    except Exception:
                         continue
+
                 if not r:
                     r = "❌ No models available. Check console.groq.com/docs/models"
+
+                st.markdown(r)
 
         st.session_state.msgs.append({"role": "assistant", "content": r})
 
@@ -157,11 +157,9 @@ with tab2:
         if dna_tid:
             mem.save_dna(dna_tid, result)
 
-        # Radar chart
         fig = generate_radar_chart(result["scores"])
         st.plotly_chart(fig, use_container_width=True)
 
-        # Results
         st.subheader("📊 Results")
         st.metric("Overall Difficulty", f"{result['overall_difficulty']}/10")
         st.info(result["verdict"])
