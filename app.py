@@ -102,7 +102,7 @@ with tab1:
                          for m in st.session_state.msgs[-16:]]
                 try:
                     r = st.session_state.client.chat.completions.create(
-                        model="model="llama-3.1-70b-versatile",
+                        model="llama-3.1-70b-versatile",
                         messages=msgs,
                         max_tokens=4096,
                         temperature=0.7
